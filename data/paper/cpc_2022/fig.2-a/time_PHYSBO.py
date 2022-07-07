@@ -31,10 +31,10 @@ for i in range(ind_num):
             return -fx
 
 
-    # policy のセット
+    # Set policy
     policy = physbo.search.discrete.policy(test_X=X)
 
-    # シード値のセット
+    # Set a value of seed
     policy.set_seed(0)
 
     res = policy.random_search(max_num_probes=training_num, simulator=simulator())
@@ -72,10 +72,10 @@ for i in range(ind_num):
             return -fx
 
 
-    # policy のセット
+    # Set policy
     policy = physbo.search.discrete.policy(test_X=X)
 
-    # シード値のセット
+    # Set seed
     policy.set_seed(0)
 
     res = policy.random_search(max_num_probes=training_num, simulator=simulator())
@@ -113,10 +113,10 @@ for i in range(ind_num):
             return -fx
 
 
-    # policy のセット
+    # Set policy
     policy = physbo.search.discrete.policy(test_X=X)
 
-    # シード値のセット
+    # Set a value of seed
     policy.set_seed(0)
 
     res = policy.random_search(max_num_probes=training_num, simulator=simulator())
