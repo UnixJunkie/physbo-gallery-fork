@@ -1,0 +1,5 @@
+initial sz : Mon Aug  9 14:46:28 2021
+num_threads==1
+omp parallel sz starts: Mon Aug  9 14:46:28 2021
+mid omp parallel sz : Mon Aug  9 14:46:28 2021
+omp parallel sz finishes: Mon Aug  9 14:46:28 2021

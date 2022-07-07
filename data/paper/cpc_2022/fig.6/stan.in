@@ -1,0 +1,9 @@
+model = Spin
+method = CG
+lattice = chain
+L = 12
+J0 = 0.7
+J0' = 1.4
+J0'' = 1.0
+exct = 2
+2Sz = 12
