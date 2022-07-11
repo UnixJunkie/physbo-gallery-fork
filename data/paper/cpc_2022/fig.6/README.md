@@ -15,8 +15,9 @@ Before executing it, you should install PHYSBO, numpy, pandas, seaborn, matplotl
 and setting correct paths to hphi and input file of HPhi in model_estimation.py.
 The corresponding lines in model_estimation.py are shown below:
 
-Line 7: hphi_cond["path_hphi"] = "~/HPhi.build/src/HPhi"
-Line 8: hphi_cond["path_input_file"] = "./stan.in"
+- Line 7: hphi_cond["path_hphi"] = "~/HPhi.build/src/HPhi"
+
+- Line 8: hphi_cond["path_input_file"] = "./stan.in"
 
 After above setting, type the following command:
 
