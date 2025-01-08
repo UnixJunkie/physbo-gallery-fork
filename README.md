@@ -48,7 +48,14 @@ author = {Yuichi Motoyama and Ryo Tamura and Kazuyoshi Yoshimi and Kei Terayama 
     - Guassian_process
     - interactive_mode
     ...
-    
+- tools
+  - physbo_exe
+      - physbo.exe.zip
+      - PHYSBO_exe_manual_en.md
+      - PHYSBO_exe_manual_prev.md
+      - candidates.csv
+
+
 ### Contact
 
 - physbo-dev__at__issp.u-tokyo.ac.jp
