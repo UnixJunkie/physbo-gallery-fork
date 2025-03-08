@@ -115,9 +115,6 @@ The output will display the best accuracy and the corresponding optimal hyperpar
 - [TensorFlow Documentation](https://www.tensorflow.org/api_docs)
 - This project was created using [PHYSBO Assistant](https://chatgpt.com/g/g-67a9160b40588191b66c6aa241e4c5ec-physbo-assistant).
 
-- [PHYSBO Documentation](https://github.com/issp-center-dev/PHYSBO)
-- [TensorFlow Documentation](https://www.tensorflow.org/api_docs)
-
 ## License
 
 This project is licensed under the MIT License.
