@@ -7,7 +7,7 @@
 #       format_version: '1.3'
 #       jupytext_version: 1.17.3
 #   kernelspec:
-#     display_name: Python 3
+#     display_name: Python 3 (ipykernel)
 #     language: python
 #     name: python3
 # ---
@@ -66,14 +66,6 @@ class Simulator:
         action_idx = action[0]
         x = X[action_idx][0]
         fx = 3.0*x**4 + 4.0*x**3 + 1.0
-        fx_list.append(fx)
-        x_list.append(X[action_idx][0])
-
-        print ("*********************")
-        print ("Present optimum interactions")
-
-        print ("x_opt=", x_list[np.argmin(np.array(fx_list))])
-
         return -fx
 
 
@@ -124,9 +116,6 @@ policy.set_seed(0)
 # - `simulator`: The simulator of the objective function (an object of class simulator). 
 
 # %%
-fx_list=[]
-x_list = []
-
 res = policy.random_search(max_num_probes=20, simulator=Simulator())
 
 # %% [markdown]
