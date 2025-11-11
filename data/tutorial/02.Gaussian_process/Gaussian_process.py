@@ -37,7 +37,6 @@ import matplotlib.pyplot as plt
 
 import physbo
 
-
 def load_data():
     A =  np.asarray(np.loadtxt('s5-210.csv',skiprows=1, delimiter=',') )
     X = A[:,0:3]
@@ -47,6 +46,7 @@ def load_data():
 X, t = load_data()
 X = physbo.misc.centering( X )
 
+np.random.seed(12345)
 
 # %% [markdown] pycharm={"name": "#%% md\n"}
 # ## Defining training data
