@@ -5,9 +5,9 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.18.1
+#       jupytext_version: 1.19.0
 #   kernelspec:
-#     display_name: Python 3 (ipykernel)
+#     display_name: .venv
 #     language: python
 #     name: python3
 # ---
@@ -20,8 +20,14 @@
 # Therefore, it is possible to run Gaussian process regression given training data, and to predict test data using the trained model.
 #
 # In this section, the procedure is introduced.
-#
-#
+
+# %%
+import numpy as np
+import matplotlib.pyplot as plt
+import physbo
+
+
+# %% [markdown]
 # ## Preparation of search candidate data
 #
 # In this tutorial, the problem of finding a stable interface structure for Cu is used as an example. The values that have already been evaluated are used, although the evaluation of the objective function, i.e., the structural relaxation calculation, actually takes on the order of several hours per calculation. For more information on the problem setup, please refer to the following references
@@ -32,11 +38,6 @@
 # Save the dataset file [s5-210.csv](https://raw.githubusercontent.com/issp-center-dev/PHYSBO/master/examples/grain_bound/data/s5-210.csv) and load dataset from this file as the following:
 
 # %% pycharm={"name": "#%%\n"}
-import numpy as np
-import matplotlib.pyplot as plt
-
-import physbo
-
 def load_data():
     A =  np.asarray(np.loadtxt('s5-210.csv',skiprows=1, delimiter=',') )
     X = A[:,0:3]
@@ -46,14 +47,13 @@ def load_data():
 X, t = load_data()
 X = physbo.misc.centering( X )
 
-np.random.seed(12345)
-
 # %% [markdown] pycharm={"name": "#%% md\n"}
 # ## Defining training data
 #
 # A randomly selected 10% of the target data will be used as training data, and another randomly selected 10% will be used as test data.
 
 # %% pycharm={"name": "#%%\n"}
+np.random.seed(12345)
 N = len(t)
 Ntrain = int(N*0.1)
 Ntest = min(int(N*0.1), N-Ntrain)
@@ -240,11 +240,18 @@ fcov
 np.mean((fmean-t_test)**2)
 
 # %% [markdown] jupyter={"outputs_hidden": false} pycharm={"name": "#%%\n"}
-# Note: In the example above, we used the same pre-registered X to make predictions.
-# If you want to make predictions for parameters X_new that is not included in X using the trained model,
-# you first obtain the mean (X_{mean}) and standard deviation (X_{std}) of the data X and
-# then normalize X_{new} by (X_{new} - X_{mean}) / X_{std}.
-# Also, the data format for X is ndarray format.
-# Therefore, if X_{new} is a single data, it must be transformed to ndarray format.
-# For example, if X_{new} is a real number, you should replace X_new as
-# X_new = np.array(X_new).reshape(1)
+# ## Notes
+#
+# In this tutorial, we made predictions using the same $X$ values that were registered beforehand.
+# If you wish to make predictions for new parameters $X_\text{new}$ that are not included in $X$ using the trained model,
+# you should first compute the mean ($X_\text{mean}$) and standard deviation ($X_\text{std}$) of the training data $X$,
+# and then transform your new data as follows:
+#
+# $X_\text{new} = (X_\text{new} - X_\text{mean}) / X_\text{std}$
+#
+# This transformation allows your model to make accurate predictions for $X_\text{new}$.
+# Also, note that the data you pass should be in the form of an ndarray.
+# Therefore, if $X_\text{new}$ is a single data point, it needs to be converted beforehand.
+# For example, if $X_\text{new}$ is a scalar value, you should convert it as:
+# `X_new = np.array(X_new).reshape(1)`
+# or in a similar way before passing it to the model.

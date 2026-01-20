@@ -5,9 +5,9 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.18.1
+#       jupytext_version: 1.19.0
 #   kernelspec:
-#     display_name: Python 3 (ipykernel)
+#     display_name: .venv
 #     language: python
 #     name: python3
 # ---
@@ -28,10 +28,16 @@
 # PHYSBO implements a Bayesian optimization method to find Pareto solutions efficiently.  
 
 # %%
+import time
 import numpy as np
 import matplotlib.pyplot as plt
 import physbo
 # %matplotlib inline
+
+seed = 12345
+num_random_search = 10
+num_bayes_search = 40
+
 
 # %% [markdown]
 # ## Test functions
@@ -68,9 +74,10 @@ def vlmop2_minus(x):
 # Let the input space $\vec{x}$ be two-dimensional, and generate a grid of candidate points on [-2, 2] × [-2, 2].
 
 # %%
-import itertools
-a = np.linspace(-2,2,101)
-test_X = np.array(list(itertools.product(a, a)))
+min_X = np.array([-2.0, -2.0])
+max_X = np.array([2.0, 2.0])
+
+test_X = physbo.search.utility.make_grid(min_X=min_X, max_X=max_X, num_X=101)
 
 # %%
 test_X
@@ -131,19 +138,24 @@ plt.show()
 
 # %%
 policy = physbo.search.discrete_multi.Policy(test_X=test_X, num_objectives=2)
-policy.set_seed(0)
+policy.set_seed(seed)
 
 # %% [markdown]
 # As with the usual usage of `physbo.search.discrete.Policy` (with one objective function), optimization is done by calling the `random_search` or `bayes_search` methods.  The basic API and usage are roughly the same as `discrete.policy`.
 
 # %% [markdown]
 # ### Random search
+#
+# In this tutorial, we will perform 10 (`num_random_search`) random sampling steps and 40 (`num_bayes_search`) Bayesian optimization steps.
+# For comparison, we will also carry out 50 (`num_random_search + num_bayes_search`) random sampling steps.
 
 # %%
 policy = physbo.search.discrete_multi.Policy(test_X=test_X, num_objectives=2)
-policy.set_seed(0)
+policy.set_seed(seed)
 
-res_random = policy.random_search(max_num_probes=50, simulator=simu)
+res_random = policy.random_search(
+    max_num_probes=num_random_search + num_bayes_search, simulator=simu
+)
 
 # %% [markdown]
 # The evaluation value of the objective function (the array) and the action ID at that time are displayed.  
@@ -154,8 +166,12 @@ res_random = policy.random_search(max_num_probes=50, simulator=simu)
 
 # %%
 policy = physbo.search.discrete_multi.Policy(test_X=test_X, num_objectives=2)
-policy.set_seed(0)
-res_random = policy.random_search(max_num_probes=50, simulator=simu, disp_pareto_set=True)
+policy.set_seed(seed)
+res_random = policy.random_search(
+    max_num_probes=num_random_search + num_bayes_search,
+    simulator=simu,
+    disp_pareto_set=True,
+)
 
 # %% [markdown]
 # ### Checking results
@@ -172,7 +188,6 @@ res_random.fx[0:res_random.num_runs]
 front, front_num = res_random.export_pareto_front()
 front, front_num
 
-
 # %% [markdown]
 # #### Plotting the solution (evaluated value)
 #
@@ -181,23 +196,11 @@ front, front_num
 # The red plot is the Pareto solution.
 
 # %%
-def plot_pareto_front(res):
-    front, front_num = res.export_pareto_front()
-    dominated = [i for i in range(res.num_runs) if i not in front_num]
-    points = res.fx[dominated, :]
-
-    plt.figure(figsize=(7, 7))
-    plt.scatter(res.fx[dominated,0], res.fx[dominated,1], c = "blue")
-    plt.scatter(front[:, 0], front[:, 1], c = "red")
-    plt.title('Pareto front')
-    plt.xlabel('Objective 1')
-    plt.ylabel('Objective 2')
-    plt.xlim([-1.0,0.0])
-    plt.ylim([-1.0,0.0])
-
-
-# %%
-plot_pareto_front(res_random)
+fig, ax = plt.subplots(figsize=(7, 7))
+physbo.search.utility.plot_pareto_front_all(res_random, ax=ax)
+ax.set_xlim(-1, 0)
+ax.set_ylim(-1, 0)
+ax.set_title("random search")
 
 # %% [markdown]
 # #### Calculate the volume of the dominated region
@@ -205,7 +208,8 @@ plot_pareto_front(res_random)
 # A solution that is not a Pareto solution, i.e., a solution $y$ for which there exists a solution $y'$ that is better than itself, is called a inferior solution ($\exists y' y\prec y'$).  The volume of the inferior solution region, which is the space occupied by inferior solutions in the solution space (a subspace of the solution space), is one of the indicators of the results of multi-objective optimization.  The larger this value is, the more good Pareto solutions are obtained.`res_random.pareto.volume_in_dominance(ref_min, ref_max)` calculates the volume of the inferior solution region in the hyper-rectangle specified by `ref_min` and `ref_max`.
 
 # %%
-res_random.pareto.volume_in_dominance([-1,-1],[0,0])
+VID_random = res_random.pareto.volume_in_dominance([-1,-1],[0,0])
+VID_random
 
 # %% [markdown]
 # ## Bayesian optimization
@@ -228,24 +232,53 @@ res_random.pareto.volume_in_dominance([-1,-1],[0,0])
 
 # %%
 policy = physbo.search.discrete_multi.Policy(test_X=test_X, num_objectives=2)
-policy.set_seed(0)
+policy.set_seed(seed)
 
-policy.random_search(max_num_probes=10, simulator=simu)
-res_HVPI = policy.bayes_search(max_num_probes=40, simulator=simu, score='HVPI', interval=10)
+policy.random_search(max_num_probes=num_random_search, simulator=simu, is_disp=False)
+time_start = time.time()
+res_HVPI = policy.bayes_search(
+    max_num_probes=num_bayes_search,
+    simulator=simu,
+    score="HVPI",
+    interval=10,
+    is_disp=False,
+)
+time_HVPI = time.time() - time_start
+print(f"Elapsed time: {time_HVPI} seconds")
 
 # %% [markdown]
 # #### Plotting the Pareto solution
 #
-# We can see that more Pareto solutions are obtained compared to random sampling.
+# By specifying `steps_end` and `steps_begin` in `physbo.search.utility.plot_pareto_front_all`, you can set the range of steps to be plotted.
+# The appearance of the plot can be customized using `style_common`.
+# Additionally, you can individually adjust the appearance of dominated and Pareto points using `style_dominated` and `style_pareto_front`, respectively.
+# In the following, we plot the results of the initial random sampling with `marker="+"`, and the subsequent Bayesian optimization results with `marker="o"`.
 
 # %%
-plot_pareto_front(res_HVPI)
+fig, ax = plt.subplots(figsize=(7, 7))
+physbo.search.utility.plot_pareto_front_all(
+    res_HVPI,
+    ax=ax,
+    steps_end=num_random_search,
+    style_common={"marker": "+"},
+)
+physbo.search.utility.plot_pareto_front_all(
+    res_HVPI,
+    ax=ax,
+    steps_begin=num_random_search,
+    style_common={"marker": "o"},
+)
+ax.set_xlim(-1, 0)
+ax.set_ylim(-1, 0)
+ax.set_title("HVPI")
+
 
 # %% [markdown]
 # #### Volume of dominated region
 
 # %%
-res_HVPI.pareto.volume_in_dominance([-1,-1],[0,0])
+VID_HVPI = res_HVPI.pareto.volume_in_dominance([-1,-1],[0,0])
+VID_HVPI
 
 # %% [markdown]
 # ### EHVI (Expected Hyper-Volume Improvement)
@@ -257,22 +290,48 @@ res_HVPI.pareto.volume_in_dominance([-1,-1],[0,0])
 
 # %%
 policy = physbo.search.discrete_multi.Policy(test_X=test_X, num_objectives=2)
-policy.set_seed(0)
+policy.set_seed(seed)
 
-policy.random_search(max_num_probes=10, simulator=simu)
-res_EHVI = policy.bayes_search(max_num_probes=40, simulator=simu, score='EHVI', interval=10)
+policy.random_search(max_num_probes=num_random_search, simulator=simu, is_disp=False)
+time_start = time.time()
+res_EHVI = policy.bayes_search(
+    max_num_probes=num_bayes_search,
+    simulator=simu,
+    score="EHVI",
+    interval=10,
+    is_disp=False,
+)
+time_EHVI = time.time() - time_start
+print(f"Elapsed time: {time_EHVI} seconds")
 
 # %% [markdown]
 # #### Plotting the Pareto solution
 
 # %%
-plot_pareto_front(res_EHVI)
+fig, ax = plt.subplots(figsize=(7, 7))
+physbo.search.utility.plot_pareto_front_all(
+    res_EHVI,
+    ax=ax,
+    steps_end=num_random_search,
+    style_common={"marker": "+"},
+)
+physbo.search.utility.plot_pareto_front_all(
+    res_EHVI,
+    ax=ax,
+    steps_begin=num_random_search,
+    style_common={"marker": "o"},
+)
+ax.set_xlim(-1, 0)
+ax.set_ylim(-1, 0)
+ax.set_title("EHVI")
+
 
 # %% [markdown]
 # #### Volume of dominated region
 
 # %%
-res_EHVI.pareto.volume_in_dominance([-1,-1],[0,0])
+VID_EHVI = res_EHVI.pareto.volume_in_dominance([-1,-1],[0,0])
+VID_EHVI
 
 # %% [markdown]
 # ### TS (Thompson Sampling)
@@ -284,22 +343,63 @@ res_EHVI.pareto.volume_in_dominance([-1,-1],[0,0])
 
 # %%
 policy = physbo.search.discrete_multi.Policy(test_X=test_X, num_objectives=2)
-policy.set_seed(0)
+policy.set_seed(seed)
 
-policy.random_search(max_num_probes=10, simulator=simu)
-res_TS = policy.bayes_search(max_num_probes=40, simulator=simu, score='TS', interval=10, num_rand_basis=5000)
+policy.random_search(max_num_probes=num_random_search, simulator=simu, is_disp=False)
+time_start = time.time()
+res_TS = policy.bayes_search(
+    max_num_probes=num_bayes_search,
+    simulator=simu,
+    score="TS",
+    interval=10,
+    num_rand_basis=500,
+    is_disp=False,
+)
+time_TS = time.time() - time_start
+print(f"Elapsed time: {time_TS} seconds")
 
 # %% [markdown]
 # #### Plotting the Pareto solution
 
 # %%
-plot_pareto_front(res_TS)
+fig, ax = plt.subplots(figsize=(7, 7))
+physbo.search.utility.plot_pareto_front_all(
+    res_TS,
+    ax=ax,
+    steps_end=num_random_search,
+    style_common={"marker": "+"},
+)
+physbo.search.utility.plot_pareto_front_all(
+    res_TS,
+    ax=ax,
+    steps_begin=num_random_search,
+    style_common={"marker": "o"},
+)
+ax.set_xlim(-1, 0)
+ax.set_ylim(-1, 0)
+ax.set_title("TS")
+
 
 # %% [markdown]
 # #### Volume of dominated region
 
 # %%
-res_TS.pareto.volume_in_dominance([-1,-1],[0,0])
+VID_TS = res_TS.pareto.volume_in_dominance([-1,-1],[0,0])
+VID_TS
+
+# %% [markdown]
+# ### Comparison
+#
+# Let's compare the results of the previous results.
+
+# %%
+import pandas as pd
+
+pd.DataFrame({
+    "Algorithm": ["HVPI", "EHVI", "TS"],
+    "Time": [time_HVPI, time_EHVI, time_TS],
+    "Volume of dominated region": [VID_HVPI, VID_EHVI, VID_TS]
+})
 
 # %% [markdown] code_folding=[]
 # ### Appendix: Full search
@@ -308,20 +408,21 @@ res_TS.pareto.volume_in_dominance([-1,-1],[0,0])
 # Since it takes time to evaluate all data, reduce the number of data in advance.
 
 # %%
-test_X_sparse = np.array(list(itertools.product(np.linspace(-2, 2, 21), repeat=2)))
-simu_sparse = Simulator(test_X_sparse)
+test_X_sparse = physbo.search.utility.make_grid(min_X=min_X, max_X=max_X, num_X=21)
+simu_sparse = physbo.search.utility.Simulator(test_X_sparse, vlmop2_minus)
 
 policy = physbo.search.discrete_multi.Policy(test_X=test_X_sparse, num_objectives=2)
 policy.set_seed(0)
 
 N = test_X_sparse.shape[0]
-res_all = policy.random_search(max_num_probes=N, simulator=simu_sparse)
+res_all = policy.random_search(max_num_probes=N, simulator=simu_sparse, is_disp=False)
 
 # %% [markdown]
 # #### Plotting the Pareto solution
 
 # %%
-plot_pareto_front(res_all)
+fig, ax = plt.subplots(figsize=(7, 7))
+physbo.search.utility.plot_pareto_front_all(res_all, ax=ax)
 
 # %% [markdown]
 # #### Volume of dominated region

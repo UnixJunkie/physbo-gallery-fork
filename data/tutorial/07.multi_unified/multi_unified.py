@@ -5,7 +5,7 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.18.1
+#       jupytext_version: 1.19.0
 #   kernelspec:
 #     display_name: .venv
 #     language: python
@@ -15,7 +15,7 @@
 # %% [markdown]
 # # Fast Computation for Multi-objective Optimization
 #
-# In the [previous tutorial](./tutorial_multi.ipynb), we independently modeled each objective function using Gaussian process and directly maximized the Pareto hypervolume. However, this approach becomes computationally expensive when the number of objective functions increases.
+# In the [previous tutorial](./tutorial_multi_objective.ipynb), we independently modeled each objective function using Gaussian process and directly maximized the Pareto hypervolume. However, this approach becomes computationally expensive when the number of objective functions increases.
 #
 # In this tutorial, we will learn how to speed up multi-objective optimization by unifying multiple objective functions into a single objective function, and performing Bayesian optimization on that unified objective.
 #
@@ -118,7 +118,10 @@ sim_fn = physbo.test_functions.multi_objective.VLMOP2(dim=2)
 # Using these, you can generate a grid of candidate points with `physbo.search.utility.make_grid`.
 
 # %%
-test_X = physbo.search.utility.make_grid(min_X=sim_fn.min_X, max_X=sim_fn.max_X, num_X=101)
+test_X = physbo.search.utility.make_grid(
+    min_X=sim_fn.min_X, max_X=sim_fn.max_X, num_X=101
+)
+
 
 # %% [markdown]
 # #### simulator
@@ -137,14 +140,24 @@ policy.set_seed(seed)
 
 policy.random_search(max_num_probes=num_random_search, simulator=simu, is_disp=False)
 time_start = time.time()
-res_HVPI = policy.bayes_search(max_num_probes=num_bayes_search, simulator=simu, score='HVPI', interval=10, is_disp=False)
+res_HVPI = policy.bayes_search(
+    max_num_probes=num_bayes_search,
+    simulator=simu,
+    score="HVPI",
+    interval=10,
+    is_disp=False,
+)
 time_HVPI = time.time() - time_start
 time_HVPI
 
 # %%
 fig, ax = plt.subplots(figsize=(7, 7))
-physbo.search.utility.plot_pareto_front_all(res_HVPI, ax=ax, steps_end=num_random_search, marker="+")
-physbo.search.utility.plot_pareto_front_all(res_HVPI, ax=ax, steps_begin=num_random_search)
+physbo.search.utility.plot_pareto_front_all(
+    res_HVPI, ax=ax, steps_end=num_random_search, style_common={"marker": "+"}
+)
+physbo.search.utility.plot_pareto_front_all(
+    res_HVPI, ax=ax, steps_begin=num_random_search
+)
 ax.set_title("HVPI")
 
 # %%
@@ -184,7 +197,14 @@ unify_method = physbo.search.unify.NDS(num_objectives=2)
 
 policy.random_search(max_num_probes=num_random_search, simulator=simu, is_disp=False)
 time_start = time.time()
-res_NDS = policy.bayes_search(max_num_probes=num_bayes_search, simulator=simu, unify_method=unify_method, score='EI', interval=10, is_disp=False)
+res_NDS = policy.bayes_search(
+    max_num_probes=num_bayes_search,
+    simulator=simu,
+    unify_method=unify_method,
+    score="EI",
+    interval=10,
+    is_disp=False,
+)
 time_NDS = time.time() - time_start
 time_NDS
 
@@ -193,8 +213,12 @@ time_NDS
 
 # %%
 fig, ax = plt.subplots(figsize=(7, 7))
-physbo.search.utility.plot_pareto_front_all(res_NDS, ax=ax, steps_end=num_random_search, marker="+")
-physbo.search.utility.plot_pareto_front_all(res_NDS, ax=ax, steps_begin=num_random_search)
+physbo.search.utility.plot_pareto_front_all(
+    res_NDS, ax=ax, steps_end=num_random_search, style_common={"marker": "+"}
+)
+physbo.search.utility.plot_pareto_front_all(
+    res_NDS, ax=ax, steps_begin=num_random_search
+)
 ax.set_title("NDS")
 
 # %% [markdown]
@@ -213,9 +237,18 @@ policy.set_seed(seed)
 
 unify_method = physbo.search.unify.ParEGO(num_objectives=2)
 
-res_random = policy.random_search(max_num_probes=num_random_search, simulator=simu, is_disp=False)
+res_random = policy.random_search(
+    max_num_probes=num_random_search, simulator=simu, is_disp=False
+)
 time_start = time.time()
-res_ParEGO = policy.bayes_search(max_num_probes=num_bayes_search, simulator=simu, unify_method=unify_method, score='EI', interval=10, is_disp=False)
+res_ParEGO = policy.bayes_search(
+    max_num_probes=num_bayes_search,
+    simulator=simu,
+    unify_method=unify_method,
+    score="EI",
+    interval=10,
+    is_disp=False,
+)
 time_ParEGO = time.time() - time_start
 time_ParEGO
 
@@ -224,8 +257,12 @@ time_ParEGO
 
 # %%
 fig, ax = plt.subplots(figsize=(7, 7))
-physbo.search.utility.plot_pareto_front_all(res_ParEGO, ax=ax, steps_end=num_random_search, marker="+")
-physbo.search.utility.plot_pareto_front_all(res_ParEGO, ax=ax, steps_begin=num_random_search)
+physbo.search.utility.plot_pareto_front_all(
+    res_ParEGO, ax=ax, steps_end=num_random_search, style_common={"marker": "+"}
+)
+physbo.search.utility.plot_pareto_front_all(
+    res_ParEGO, ax=ax, steps_begin=num_random_search
+)
 ax.set_title("ParEGO")
 
 # %% [markdown]
@@ -284,7 +321,9 @@ df
 
 # %%
 fn_KYMN = physbo.test_functions.multi_objective.KitaYabumotoMoriNishikawa()
-test_X_KYMN = physbo.search.utility.make_grid(min_X=fn_KYMN.min_X, max_X=fn_KYMN.max_X, num_X=101, constraint=fn_KYMN.constraint)
+test_X_KYMN = physbo.search.utility.make_grid(
+    min_X=fn_KYMN.min_X, max_X=fn_KYMN.max_X, num_X=101, constraint=fn_KYMN.constraint
+)
 simu_KYMN = physbo.search.utility.Simulator(test_X=test_X_KYMN, test_function=fn_KYMN)
 
 # %% [markdown]
@@ -296,13 +335,25 @@ policy.set_seed(seed)
 
 policy.random_search(max_num_probes=num_random_search, simulator=simu_KYMN, is_disp=False)
 time_start = time.time()
-res_KYMN_HVPI = policy.bayes_search(max_num_probes=num_bayes_search, simulator=simu_KYMN, score='HVPI', interval=10, is_disp=False)
+res_KYMN_HVPI = policy.bayes_search(
+    max_num_probes=num_bayes_search,
+    simulator=simu_KYMN,
+    score="HVPI",
+    interval=10,
+    is_disp=False,
+)
 time_KYMN_HVPI = time.time() - time_start
-VID_KYMN_HVPI = res_KYMN_HVPI.pareto.volume_in_dominance(fn_KYMN.reference_min, fn_KYMN.reference_max)
+VID_KYMN_HVPI = res_KYMN_HVPI.pareto.volume_in_dominance(
+    fn_KYMN.reference_min, fn_KYMN.reference_max
+)
 VID_KYMN_HVPI
 fig, ax = plt.subplots(figsize=(7, 7))
-physbo.search.utility.plot_pareto_front_all(res_KYMN_HVPI, ax=ax, steps_end=num_random_search, marker="+")
-physbo.search.utility.plot_pareto_front_all(res_KYMN_HVPI, ax=ax, steps_begin=num_random_search)
+physbo.search.utility.plot_pareto_front_all(
+    res_KYMN_HVPI, ax=ax, steps_end=num_random_search, style_common={"marker": "+"}
+)
+physbo.search.utility.plot_pareto_front_all(
+    res_KYMN_HVPI, ax=ax, steps_begin=num_random_search
+)
 ax.set_xlim(-60, 10)
 ax.set_ylim(-10, 8)
 ax.set_title("HVPI")
@@ -318,13 +369,26 @@ unify_method = physbo.search.unify.ParEGO(num_objectives=2)
 
 policy.random_search(max_num_probes=num_random_search, simulator=simu_KYMN, is_disp=False)
 time_start = time.time()
-res_KYMN_ParEGO = policy.bayes_search(max_num_probes=num_bayes_search, simulator=simu_KYMN, unify_method=unify_method, score='EI', interval=10, is_disp=False)
+res_KYMN_ParEGO = policy.bayes_search(
+    max_num_probes=num_bayes_search,
+    simulator=simu_KYMN,
+    unify_method=unify_method,
+    score="EI",
+    interval=10,
+    is_disp=False,
+)
 time_KYMN_ParEGO = time.time() - time_start
-VID_KYMN_ParEGO = res_KYMN_ParEGO.pareto.volume_in_dominance(fn_KYMN.reference_min, fn_KYMN.reference_max)
+VID_KYMN_ParEGO = res_KYMN_ParEGO.pareto.volume_in_dominance(
+    fn_KYMN.reference_min, fn_KYMN.reference_max
+)
 VID_KYMN_ParEGO
 fig, ax = plt.subplots(figsize=(7, 7))
-physbo.search.utility.plot_pareto_front_all(res_KYMN_ParEGO, ax=ax, steps_end=num_random_search, marker="+")
-physbo.search.utility.plot_pareto_front_all(res_KYMN_ParEGO, ax=ax, steps_begin=num_random_search)
+physbo.search.utility.plot_pareto_front_all(
+    res_KYMN_ParEGO, ax=ax, steps_end=num_random_search, style_common={"marker": "+"}
+)
+physbo.search.utility.plot_pareto_front_all(
+    res_KYMN_ParEGO, ax=ax, steps_begin=num_random_search
+)
 ax.set_xlim(-60, 10)
 ax.set_ylim(-10, 8)
 ax.set_title("ParEGO")
@@ -341,13 +405,26 @@ unify_method = physbo.search.unify.NDS(num_objectives=2)
 
 policy.random_search(max_num_probes=num_random_search, simulator=simu_KYMN, is_disp=False)
 time_start = time.time()
-res_KYMN_NDS = policy.bayes_search(max_num_probes=num_bayes_search, simulator=simu_KYMN, unify_method=unify_method, score='EI', interval=10, is_disp=False)
+res_KYMN_NDS = policy.bayes_search(
+    max_num_probes=num_bayes_search,
+    simulator=simu_KYMN,
+    unify_method=unify_method,
+    score="EI",
+    interval=10,
+    is_disp=False,
+)
 time_KYMN_NDS = time.time() - time_start
-VID_KYMN_NDS = res_KYMN_NDS.pareto.volume_in_dominance(fn_KYMN.reference_min, fn_KYMN.reference_max)
+VID_KYMN_NDS = res_KYMN_NDS.pareto.volume_in_dominance(
+    fn_KYMN.reference_min, fn_KYMN.reference_max
+)
 VID_KYMN_NDS
 fig, ax = plt.subplots(figsize=(7, 7))
-physbo.search.utility.plot_pareto_front_all(res_KYMN_NDS, ax=ax, steps_end=num_random_search, marker="+")
-physbo.search.utility.plot_pareto_front_all(res_KYMN_NDS, ax=ax, steps_begin=num_random_search)
+physbo.search.utility.plot_pareto_front_all(
+    res_KYMN_NDS, ax=ax, steps_end=num_random_search, style_common={"marker": "+"}
+)
+physbo.search.utility.plot_pareto_front_all(
+    res_KYMN_NDS, ax=ax, steps_begin=num_random_search
+)
 ax.set_xlim(-60, 10)
 ax.set_ylim(-10, 8)
 ax.set_title("NDS")
