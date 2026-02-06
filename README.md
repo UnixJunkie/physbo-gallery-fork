@@ -1,11 +1,17 @@
-## PHYSBO Gallery
+# PHYSBO Gallery
 
-### About
+## About
 
-[PHYSBO (optimization tools for PHYSics based on Bayesian Optimization)](https://www.pasums.issp.u-tokyo.ac.jp/physbo/en/) is a Python library for fast and scalable Bayesian optimization. It has been developed mainly for application in the basic sciences such as physics and materials science. Bayesian optimization is used to select an appropriate input for experiments/simulations from candidate inputs listed in advance in order to obtain better output values with the help of machine learning prediction. PHYSBO can be used to find better solutions for both single and multi-objective optimization problems. At each cycle in the Bayesian optimization, a single proposal or multiple proposals can be obtained for the next experiments/simulations. These proposals can be obtained interactively for use in experiments. PHYSBO is available at https://github.com/issp-center-dev/PHYSBO.
+[PHYSBO (optimization tools for PHYSics based on Bayesian Optimization)](https://www.pasums.issp.u-tokyo.ac.jp/physbo/en/) is a Python library for fast and scalable Bayesian optimization.
+It has been developed mainly for application in the basic sciences such as physics and materials science.
+Bayesian optimization is used to select an appropriate input for experiments/simulations from candidate inputs listed in advance in order to obtain better output values with the help of machine learning prediction.
+PHYSBO can be used to find better solutions for both single and multi-objective optimization problems.
+At each cycle in the Bayesian optimization, a single proposal or multiple proposals can be obtained for the next experiments/simulations.
+These proposals can be obtained interactively for use in experiments.
+PHYSBO is available at <https://github.com/issp-center-dev/PHYSBO>.
 This repository provides the sample data including input and output data for PHYSBO.
 
-### License
+## License
 
 - Documents: CC BY 4.0
 - Source codes: GNU General Public License v3.0 or later
@@ -16,6 +22,7 @@ We hope that you cite the reference when you publish the results using PHYSBO, o
 
 Bibtex:
 
+```bibtex
 @article{MOTOYAMA2022108405,
 title = {Bayesian optimization package: PHYSBO},
 journal = {Computer Physics Communications},
@@ -27,36 +34,29 @@ doi = {https://doi.org/10.1016/j.cpc.2022.108405},
 url = {https://www.sciencedirect.com/science/article/pii/S0010465522001242},
 author = {Yuichi Motoyama and Ryo Tamura and Kazuyoshi Yoshimi and Kei Terayama and Tsuyoshi Ueno and Koji Tsuda}
 }
+```
 
-
-### Folder structures
+## Folder structures
 
 - LICENSE
 - README.md
 - data
   - paper
     - cpc_2022
-      - fig.2-a
-      - fig.2-b
-      - fig.3-a
-      - fig.3-b
-      - fig.4
-      - fig.5
-      - fig.6
+    - stam_2025
   - tutorial
-    - basic
-    - Guassian_process
-    - interactive_mode
-    ...
+    - 01.basic
+    - 02.Guassian_process
+    - 03.interactive_mode
+    - ...
 - tools
   - physbo_exe
-      - physbo.exe.zip
-      - PHYSBO_exe_manual_en.md
-      - PHYSBO_exe_manual_prev.md
-      - candidates.csv
+    - physbo.exe.zip
+    - PHYSBO_exe_manual_en.md
+    - PHYSBO_exe_manual_prev.md
+    - candidates.csv
 
-
-### Contact
+## Contact
 
 - physbo-dev__at__issp.u-tokyo.ac.jp
 
