@@ -5,9 +5,9 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.18.1
+#       jupytext_version: 1.19.1
 #   kernelspec:
-#     display_name: Python 3 (ipykernel)
+#     display_name: .venv
 #     language: python
 #     name: python3
 # ---
@@ -25,17 +25,18 @@
 #
 # - You want to perform an experiment manually and give the evaluation values to PHYSBO.
 # - You want to control the execution flexibly, such as running the simulator in a separate process.
-#
+
+# %%
+import numpy as np
+import physbo
+
+
+# %% [markdown]
 # ## Preparation of search candidate data
 #
 # As the previous tutorials, save the dataset file [s5-210.csv](https://raw.githubusercontent.com/issp-center-dev/PHYSBO/master/examples/grain_bound/data/s5-210.csv) and load dataset from this file as the following:
 
 # %%
-import physbo
-
-import numpy as np
-
-
 def load_data():
     A =  np.asarray(np.loadtxt('s5-210.csv',skiprows=1, delimiter=',') )
     X = A[:,0:3]
@@ -47,16 +48,20 @@ X = physbo.misc.centering(X)
 
 
 # %% [markdown]
-# ## Definition of simulator
+# ## Definition of the simulator
+#
+# Unlike in [Basic Usage of PHYSBO](./tutorial_basic.ipynb), here you need to define your own `Simulator` class.
+# In this example, since we know all the objective function values `t` in advance, we can simply return `t[action]`.
 
 # %%
 class Simulator:
-    def __init__( self ):
-        _, self.t = load_data()
-    
+    def __init__(self, t):
+        self.t = t
+
     def __call__( self, action ):
         return self.t[action]
 
+simulator = Simulator(t)
 
 # %% [markdown]
 # ## Executing optimization
@@ -79,31 +84,34 @@ policy.set_seed( 0 )
 # In the following, we will perform two random sampling (1st, and 2nd steps) and two Bayesian optimization proposals (3rd, and 4th steps).
 
 # %%
-simulator = Simulator()
-
-''' 1st step (random sampling) '''
-actions = policy.random_search(max_num_probes=1, simulator=None)
-t  = simulator(actions)
-policy.write(actions, t)
-physbo.search.utility.show_search_results(policy.history, 10)
-
-''' 2nd step (random sampling) '''
+# 1st step (random sampling)
 actions = policy.random_search(max_num_probes=1, simulator=None)
 t = simulator(actions)
 policy.write(actions, t)
 physbo.search.utility.show_search_results(policy.history, 10)
 
-''' 3rd step (bayesian optimization) '''
-actions = policy.bayes_search(max_num_probes=1, simulator=None, score='EI', interval=0,  num_rand_basis = 5000)
-t = simulator(actions)  
-policy.write(actions, t) 
-physbo.search.utility.show_search_results(policy.history, 10) 
-
-''' 4-th step (bayesian optimization) '''
-actions = policy.bayes_search(max_num_probes=1, simulator=None, score='EI', interval=0,  num_rand_basis = 5000)
-t = simulator(actions) 
+# 2nd step (random sampling)
+actions = policy.random_search(max_num_probes=1, simulator=None)
+t = simulator(actions)
 policy.write(actions, t)
 physbo.search.utility.show_search_results(policy.history, 10)
+
+# 3rd step (bayesian optimization)
+actions = policy.bayes_search(
+    max_num_probes=1, simulator=None, score="EI", interval=0, num_rand_basis=5000
+)
+t = simulator(actions)
+policy.write(actions, t)
+physbo.search.utility.show_search_results(policy.history, 10)
+
+# 4-th step (bayesian optimization)
+actions = policy.bayes_search(
+    max_num_probes=1, simulator=None, score="EI", interval=0, num_rand_basis=5000
+)
+t = simulator(actions)
+policy.write(actions, t)
+physbo.search.utility.show_search_results(policy.history, 10)
+
 
 # %% [markdown]
 # ## Suspend and restart
@@ -118,26 +126,37 @@ physbo.search.utility.show_search_results(policy.history, 10)
 policy.save(file_history='history.npz', file_training='training.npz', file_predictor='predictor.dump')
 
 # %%
-# delete policy 
+# delete policy
 del policy
 
 # load policy
 policy = physbo.search.discrete.Policy(test_X=X)
-policy.load(file_history='history.npz', file_training='training.npz', file_predictor='predictor.dump')
+policy.load(
+    file_history="history.npz",
+    file_training="training.npz",
+    file_predictor="predictor.dump",
+)
 
-''' 5-th step (bayesian optimization) '''
-actions = policy.bayes_search(max_num_probes=1, simulator=None, score='EI', interval=0,  num_rand_basis = 5000)
-t = simulator(actions) 
-policy.write(actions, t) 
-physbo.search.utility.show_search_results(policy.history, 10) 
+""" 5-th step (bayesian optimization) """
+actions = policy.bayes_search(
+    max_num_probes=1, simulator=None, score="EI", interval=0, num_rand_basis=5000
+)
+t = simulator(actions)
+policy.write(actions, t)
+physbo.search.utility.show_search_results(policy.history, 10)
 
 # It is also possible to specify predictor and training separately.
-''' 6-th step (bayesian optimization) '''
-actions = policy.bayes_search(max_num_probes=1,  
-                                            predictor=policy.predictor, training=policy.training,
-                                            simulator=None, score='EI', interval=0,  num_rand_basis = 5000)
-t = simulator(actions) 
-policy.write(actions, t) 
-physbo.search.utility.show_search_results(policy.history, 10) 
+""" 6-th step (bayesian optimization) """
+actions = policy.bayes_search(
+    max_num_probes=1,
+    predictor=policy.predictor,
+    training=policy.training,
+    simulator=None,
+    score="EI",
+    interval=0,
+    num_rand_basis=5000,
+)
+t = simulator(actions)
+policy.write(actions, t)
+physbo.search.utility.show_search_results(policy.history, 10)
 
-# %%

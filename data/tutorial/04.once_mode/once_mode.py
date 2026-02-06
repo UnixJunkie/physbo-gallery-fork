@@ -5,9 +5,9 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.18.1
+#       jupytext_version: 1.19.1
 #   kernelspec:
-#     display_name: Python 3 (ipykernel)
+#     display_name: .venv
 #     language: python
 #     name: python3
 # ---
@@ -22,17 +22,18 @@
 # 3. Get the parameters for the next execution from PHYSBO.
 #
 # This can be used in cases where PHYSBO cannot be left open for a long time due to time constraints, and thus cannot be executed interactively.
-#
+
+# %%
+import numpy as np
+import physbo
+
+
+# %% [markdown]
 # ## Prepare the search candidate data
 #
 # As the previous tutorials, save the dataset file [s5-210.csv](https://raw.githubusercontent.com/issp-center-dev/PHYSBO/master/examples/grain_bound/data/s5-210.csv) and load dataset from this file as the following:
 
 # %%
-import physbo
-
-import numpy as np
-
-
 def load_data():
     A =  np.asarray(np.loadtxt('s5-210.csv',skiprows=1, delimiter=',') )
     X = A[:,0:3]

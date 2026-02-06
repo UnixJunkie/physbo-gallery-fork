@@ -5,9 +5,9 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.18.1
+#       jupytext_version: 1.19.1
 #   kernelspec:
-#     display_name: Python 3 (ipykernel)
+#     display_name: .venv
 #     language: python
 #     name: python3
 # ---
@@ -16,19 +16,19 @@
 # # Search multiple candidates at once
 #
 # This is a tutorial for evaluating two or more candidates at once in a single search step.
-#
+
+# %%
+import numpy as np
+import matplotlib.pyplot as plt
+import physbo
+
+
+# %% [markdown]
 # ## Prepare the search candidate data
 #
 # As the previous tutorials, save the dataset file [s5-210.csv](https://raw.githubusercontent.com/issp-center-dev/PHYSBO/master/examples/grain_bound/data/s5-210.csv) and load dataset from this file as the following:
 
 # %%
-import physbo
-
-import numpy as np
-import matplotlib.pyplot as plt
-# %matplotlib inline
-
-
 def load_data():
     A =  np.asarray(np.loadtxt('s5-210.csv',skiprows=1, delimiter=',') )
     X = A[:,0:3]
@@ -41,27 +41,19 @@ X = physbo.misc.centering(X)
 
 # %% [markdown]
 # ## Definition of simulator 
-#
-# If `num_search_each_probe` (described below) is set to 2 or more, action will be input as an array of action IDs.  
-# Thus, define the simulator to return a list of evaluation values for each action ID.
-#
-# The definitions in the basic tutorial and simulator are the same, but keep in mind that t is a ``numpy.array``, and when action is an array, `self.t[action]` will also be an array.
 
 # %%
 class Simulator:
-    def __init__( self ):
-        _, self.t = load_data()
-    
+    def __init__(self, t):
+        self.t = t
+
     def __call__( self, action ):
         return self.t[action]
 
+simulator = Simulator(t)
 
-# %% [markdown]
 # Example of running the simulator
-
-# %%
-sim = Simulator()
-sim([1,12,123])
+simulator([1,12,123])
 
 # %% [markdown]
 # ## Performing optimizations
@@ -84,10 +76,19 @@ policy.set_seed( 0 )
 # - `num_search_each_probe`: Number of candidates to evaluate at each search step.
 
 # %%
-res = policy.random_search(max_num_probes=2, num_search_each_probe=10, simulator=Simulator())
+res = policy.random_search(
+    max_num_probes=2, num_search_each_probe=10, simulator=simulator
+)
 
-res = policy.bayes_search(max_num_probes=8, num_search_each_probe=10, simulator=Simulator(), score='EI', 
-                                                  interval=2, num_rand_basis=100)
+res = policy.bayes_search(
+    max_num_probes=8,
+    num_search_each_probe=10,
+    simulator=simulator,
+    score="EI",
+    interval=2,
+    num_rand_basis=100,
+)
+
 
 # %% [markdown]
 # ## Checking results

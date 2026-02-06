@@ -5,9 +5,9 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.18.1
+#       jupytext_version: 1.19.1
 #   kernelspec:
-#     display_name: Python 3 (ipykernel)
+#     display_name: .venv
 #     language: python
 #     name: python3
 # ---
@@ -17,57 +17,56 @@
 #
 # ## Introduction
 #
-# In this tutorial, we will introduce how to define the simulator class and find the minimum value of a one-dimensional function using PHYSBO.
+# In this tutorial, we will learn how to use PHYSBO to solve a optimization problem.
 #
-# First, we will import PHYSBO.
+# First, we import modules.
 
 # %%
+import numpy as np
+import matplotlib.pyplot as plt
 import physbo
+
+
+# %% [markdown]
+# The problem we will solve is to find the minimum value of the one-dimensional function $f(x) = 3 x^4 + 4 x ^3 + 1.0$.
+# The exact solution is $x=-1.0$.
+
+# %%
+def fn(x):
+    return 3 * x**4 + 4 * x**3 + 1.0
+
 
 # %% [markdown]
 # ## Defining the search space
 #
-# In the following example, the search space ``X`` is defined as a grid chopped by ``window_num=10001`` divisions from ``x_min = -2.0`` to ``x_max = 2.0``.
-# Note that ``X`` must be in ``window_num`` x ``d`` ndarray format (``d`` is the number of dimensions, in this case one). In this case, ``d`` is the number of dimensions, in this case two, so we use reshape to transform it.
+# Define the search space for the function to be optimized.
+# In PHYSBO, you need to prepare the candidate points to be searched in advance as a `np.ndarray`.
+# The array shape should be `(N, d)`, where `N` is the number of candidate points and `d` is the dimensionality of the search space.
+# If you want to divide each dimension into equally spaced intervals, you can conveniently use `physbo.search.utility.make_grid`.
+# In the example below, the search space `X` is defined by splitting the interval from `x_min = -2.0` to `x_max = 2.0` into `window_num=10001` evenly spaced grid points.
 
 # %%
-#In
-import numpy as np
-import scipy
-import physbo
-import itertools
-
-#In
-#Create candidate
 window_num=10001
-x_max = 2.0
-x_min = -2.0
+x_max = [2.0]
+x_min = [-2.0]
 
-X = np.linspace(x_min,x_max,window_num).reshape(window_num, 1)
-
+X = physbo.search.utility.make_grid(x_min, x_max, window_num)
 
 # %% [markdown]
-# ## Defining the simulator class
+# ## Definition of the simulator
 #
-# Here, we define the simulator class to set as the objective function.
+# In PHYSBO, the function (or `Callable` object) that actually computes the objective function is called the `simulator`.
 #
-# In this case, the problem is to find the minimum $x$ such that $f(x) = 3 x^4 + 4 x ^3 + 1.0$ (the answer is $x=-1.0$).
+# The `simulator` receives an index or indices (`action`) of candidate points to evaluate and returns the value(s) of the objective function at those points.
+# Typically, to allow evaluation of multiple points at once, `action` is expected to be a `np.ndarray` of indices.
 #
-# In the simulator class, we define the ``__call__`` function (or ``__init__`` if there are initial variables, etc.).
-# (If there are initial variables, define ``__init__``.) The action indicates the index number of the grid to be retrieved from the search space, and is generally in the form of an ndarray so that multiple candidates can be calculated at once.
-# In this case, we choose one candidate point from ``X`` as ``action_idx=action[0]`` to calculate only one candidate at a time.
-# Since **PHYSBO is designed to find the maximum value of the objective function**, it returns the value of f(x) at the candidate point multiplied by -1.
+# **Since PHYSBO always tries to maximize the objective function**, for minimization problems like this example,
+# we simply return the negative value of the function to turn it into a maximization problem.
+#
+# You can easily create such a `simulator` using `physbo.search.utility.Simulator`, which wraps your function and candidate points to meet these requirements.
 
 # %%
-# Declare the class for calling the simulator.
-class Simulator:
-
-    def __call__(self, action ):
-        action_idx = action[0]
-        x = X[action_idx][0]
-        fx = 3.0*x**4 + 4.0*x**3 + 1.0
-        return -fx
-
+simulator = physbo.search.utility.Simulator(X, fn, negate=True)
 
 # %% [markdown]
 # ## Performing optimization
@@ -116,7 +115,7 @@ policy.set_seed(0)
 # - `simulator`: The simulator of the objective function (an object of class simulator). 
 
 # %%
-res = policy.random_search(max_num_probes=20, simulator=Simulator())
+res = policy.random_search(max_num_probes=20, simulator=simulator)
 
 # %% [markdown]
 # When executed, the objective function value and its action ID for each step, and the best value up to now and its action ID will be printed as follows.
@@ -126,28 +125,36 @@ res = policy.random_search(max_num_probes=20, simulator=Simulator())
 #    current best f(x) = -0.150313 (best action=2949) 
 # ````
 #
-#
+# These output can be suppressed by setting `is_disp=False` in the argument.
+
+# %% [markdown]
 # ### Bayesian Optimization
 #
 # Next, we run the Bayesian optimization as follows.
 #
-# **argument**.  
+# **argument**.
 #
-# - `max_num_probes`: Number of search steps.  
-# - `simulator`: The simulator of the objective function (an object of class simulator).  
+# - `max_num_probes`: Number of search steps.
+# - `simulator`: The simulator of the objective function (an object of class simulator).
 # - `score`: The type of acquisition function. You can specify one of the following
-#     - TS (Thompson Sampling)  
-#     - EI (Expected Improvement)  
-#     - PI (Probability of Improvement)  
-# - `interval`:  
-# The hyperparameters are trained at the specified interval.  
-# If a negative value is specified, no hyperparameter will be learned.  
-# 0 means that hyperparameter learning will be performed only in the first step.  
-# - `num_rand_basis`: Number of basis functions. 0 means that a normal Gaussian process without Bayesian linear model will be used.  
+#     - TS (Thompson Sampling)
+#     - EI (Expected Improvement)
+#     - PI (Probability of Improvement)
+# - `interval`:
+# The hyperparameters are trained at the specified interval.
+# If a negative value is specified, no hyperparameter will be learned.
+# 0 means that hyperparameter learning will be performed only in the first step.
+# - `num_rand_basis`: Number of basis functions. 0 means that a normal Gaussian process without Bayesian linear model will be used.
 
 # %% code_folding=[]
-res = policy.bayes_search(max_num_probes=50, simulator=Simulator(), score='TS', 
-                                                  interval=0, num_rand_basis=500)
+res = policy.bayes_search(
+    max_num_probes=50,
+    simulator=simulator,
+    score="TS",
+    interval=0,
+    num_rand_basis=500,
+    is_disp=False,
+)
 
 # %% [markdown]
 # ## Checking the results
@@ -162,10 +169,6 @@ res = policy.bayes_search(max_num_probes=50, simulator=Simulator(), score='TS',
 #
 # Let's plot the objective function value and the best value at each step.  
 # `res.fx` and `best_fx` should range up to `res.total_num_search`, respectively.
-
-# %%
-import matplotlib.pyplot as plt
-# %matplotlib inline
 
 # %%
 plt.plot(res.fx[0:res.total_num_search])
