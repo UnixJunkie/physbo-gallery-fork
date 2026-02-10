@@ -14,7 +14,13 @@ This repository provides the sample data including input and output data for PHY
 ## License
 
 - Documents: CC BY 4.0
-- Source codes: GNU General Public License v3.0 or later
+- Source codes:
+  - `tutorial`: Mozilla Public License Version 2.0
+  - `tools/physbo_exe`: Mozilla Public License Version 2.0
+  - `data/paper`
+    - `cpc_2022`: GNU General Public License v3.0 or later
+    - `stam_2025`: MIT License
+    - `v3_2026`: Mozilla Public License Version 2.0
 
 We hope that you cite the reference when you publish the results using PHYSBO, our data or codes:
 
@@ -44,6 +50,7 @@ author = {Yuichi Motoyama and Ryo Tamura and Kazuyoshi Yoshimi and Kei Terayama 
   - paper
     - cpc_2022
     - stam_2025
+    - v3_2026
   - tutorial
     - 01.basic
     - 02.Guassian_process
