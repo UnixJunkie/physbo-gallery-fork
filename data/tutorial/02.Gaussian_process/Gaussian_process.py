@@ -39,13 +39,14 @@ import physbo
 
 # %% pycharm={"name": "#%%\n"}
 def load_data():
-    A =  np.asarray(np.loadtxt('s5-210.csv',skiprows=1, delimiter=',') )
-    X = A[:,0:3]
-    t  = -A[:,3]
+    A = np.asarray(np.loadtxt("s5-210.csv", skiprows=1, delimiter=","))
+    X = A[:, 0:3]
+    t = -A[:, 3]
     return X, t
 
+
 X, t = load_data()
-X = physbo.misc.centering( X )
+X = physbo.misc.centering(X)
 
 # %% [markdown] pycharm={"name": "#%% md\n"}
 # ## Defining training data
@@ -55,12 +56,12 @@ X = physbo.misc.centering( X )
 # %% pycharm={"name": "#%%\n"}
 np.random.seed(12345)
 N = len(t)
-Ntrain = int(N*0.1)
-Ntest = min(int(N*0.1), N-Ntrain)
+Ntrain = int(N * 0.1)
+Ntest = min(int(N * 0.1), N - Ntrain)
 
-id_all   = np.random.choice(N, N, replace=False)
-id_train  = id_all[0:Ntrain]
-id_test = id_all[Ntrain:Ntrain+Ntest]
+id_all = np.random.choice(N, N, replace=False)
+id_train = id_all[0:Ntrain]
+id_test = id_all[Ntrain : Ntrain + Ntest]
 
 X_train = X[id_train]
 X_test = X[id_test]
@@ -85,7 +86,7 @@ print("Ntest =", Ntest)
 # Definition of covariance (Gaussian)
 
 # %% pycharm={"name": "#%%\n"}
-cov = physbo.gp.cov.Gauss( X_train.shape[1],ard = False )
+cov = physbo.gp.cov.Gauss(X_train.shape[1], ard=False)
 
 # %% [markdown] pycharm={"name": "#%% md\n"}
 # Definition of mean value
@@ -103,7 +104,7 @@ lik = physbo.gp.lik.Gauss()
 # Generation of a Gaussian Process Model
 
 # %% pycharm={"name": "#%%\n"}
-gp = physbo.gp.Model(lik=lik,mean=mean,cov=cov)
+gp = physbo.gp.Model(lik=lik, mean=mean, cov=cov)
 config = physbo.misc.SetConfig()
 
 # %% [markdown] pycharm={"name": "#%% md\n"}
@@ -142,7 +143,7 @@ fcov
 # Output mean square error of prediction
 
 # %% pycharm={"name": "#%%\n"}
-np.mean((fmean-t_test)**2)
+np.mean((fmean - t_test) ** 2)
 
 # %% [markdown]
 # A simple metric to investigate how important each feature is in the obtained regression model is permutation importance (PI).
@@ -163,7 +164,7 @@ plt.barh(
 plt.gca().invert_yaxis()
 plt.yticks(features)
 plt.xlabel("Permutation Importance")
-plt.ylabel("Features")
+plt.ylabel("Feature")
 plt.tight_layout()
 # print("save permutation_importance.pdf")
 # plt.savefig("permutation_importance.pdf")
@@ -186,8 +187,10 @@ plt.tight_layout()
 # Prepare the learned parameters (must be done immediately after learning)
 
 # %% pycharm={"name": "#%%\n"}
-#Prepare the learned parameters as a 1D array
-gp_params =  np.append(np.append(gp.lik.params, gp.prior.mean.params), gp.prior.cov.params)
+# Prepare the learned parameters as a 1D array
+gp_params = np.append(
+    np.append(gp.lik.params, gp.prior.mean.params), gp.prior.cov.params
+)
 
 gp_params
 
@@ -195,28 +198,27 @@ gp_params
 # Prepare a model similar to the one used for training as gp
 
 # %% pycharm={"name": "#%%\n"}
-#Definition of covariance (Gaussian)
-cov = physbo.gp.cov.Gauss( X_train.shape[1],ard = False )
+# Definition of covariance (Gaussian)
+cov = physbo.gp.cov.Gauss(X_train.shape[1], ard=False)
 
-#Definition of mean value
+# Definition of mean value
 mean = physbo.gp.mean.Const()
 
-#Definition of likelihood function (Gaussian)
+# Definition of likelihood function (Gaussian)
 lik = physbo.gp.lik.Gauss()
 
-#Generation of a Gaussian Process Model
-gp = physbo.gp.Model(lik=lik,mean=mean,cov=cov)
+# Generation of a Gaussian Process Model
+gp = physbo.gp.Model(lik=lik, mean=mean, cov=cov)
 
 
 # %% [markdown] pycharm={"name": "#%% md\n"}
 # Prepare a model similar to the one used for training as gp
 
 # %% pycharm={"name": "#%%\n"}
-#Input learned parameters into the Gaussian process.
+# Input learned parameters into the Gaussian process.
 gp.set_params(gp_params)
 
-
-#Calculate the mean (predicted value) and variance of the test data
+# Calculate the mean (predicted value) and variance of the test data
 gp.prepare(X_train, t_train)
 fmean = gp.get_post_fmean(X_train, X_test)
 fcov = gp.get_post_fcov(X_train, X_test)
@@ -237,9 +239,76 @@ fcov
 # Output mean square error of prediction
 
 # %% pycharm={"name": "#%%\n"}
-np.mean((fmean-t_test)**2)
+np.mean((fmean - t_test) ** 2)
 
-# %% [markdown] jupyter={"outputs_hidden": false} pycharm={"name": "#%%\n"}
+# %% [markdown]
+# ## Bayesian linear regression with random feature map
+#
+# PHYSBO also provides Bayesian linear model with random feature map for acceleration of prediction (for details, see [Algorithm](../algorithm.html)).
+# It is convenient to construct Bayesian linear model `blm` from trained Gaussian process model `gp`.
+
+# %%
+# number of random features
+M = 100
+
+# Define blm model from gp
+blm = gp.export_blm(M)
+
+# Initializes model by using the first training dataset
+blm.prepare(X_train, t_train)
+
+# %% [markdown]
+# Calculates posterior mean of weights
+
+# %%
+blm.get_post_params_mean()
+
+# %% [markdown]
+# Calculates posterior mean of model (function)
+
+# %%
+blm.get_post_fmean(X_test)
+
+# %% [markdown]
+# Draws samples of weights
+
+# %%
+blm.sampling(N)
+
+# %% [markdown]
+# Draws samples from model
+
+# %%
+blm.predict_sampling(X_test)
+
+# %% [markdown]
+# Calculates posterior covariance of model
+
+# %%
+blm.get_post_fcov(X_test)
+
+# %% [markdown]
+# Calculate the permutation importance using `get_permutation_importance` function.
+
+# %%
+import matplotlib.pyplot as plt
+
+pi_mean, pi_std = blm.get_permutation_importance(X_train, t_train, n_perm=100)
+features = list(range(len(pi_mean)))
+
+plt.figure(figsize=(8, 5))
+plt.barh(
+    features,
+    pi_mean,
+    xerr=pi_std,
+)
+plt.gca().invert_yaxis()
+plt.yticks(features)
+plt.xlabel("Permutation Importance")
+plt.ylabel("Feature")
+plt.tight_layout()
+
+# %% [markdown]
 # ## Notes
 #
 # In this tutorial, we made predictions using the same $X$ values that were registered beforehand.
